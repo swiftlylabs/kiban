@@ -1,0 +1,28 @@
+[package]
+name = "kiban-cli-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+kiban-cli = { path = ".." }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "parse"
+path = "fuzz_targets/parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "completion"
+path = "fuzz_targets/completion.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

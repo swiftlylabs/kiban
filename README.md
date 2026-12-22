@@ -6,6 +6,7 @@ The SwiftlyLabs application libraries for Rust.
 | ----- | ------- |
 | [`kiban-types`](crates/types) | Data types. |
 | [`kiban-logging`](crates/logging) | Logging with colored markup and background listeners. |
+| [`kiban-cli`](crates/cli) | Command-line apps with typed flags, help and shell completion. |
 
 ## ByteSize
 
@@ -34,6 +35,69 @@ A fixed number of bits, like Source's `CBitVec`. Use `set`, `clear` and `get` fo
 
 A `Logger` sends messages from named channels to listeners on a background thread, so a slow listener does not hold up the caller. `Channel::info` and the other level methods take markup such as `[red]error[/]`. `Channel::log_fmt` prints its arguments as plain text, so use `escape` on any text that contains brackets before putting it into markup. `plain_listener` and `color_listener` write lines to any writer, and `Logger::flush` waits for the messages logged before the call and for what listeners log while handling them, but not for longer chains. What a listener logs keeps its order.
 
+## CLI
+
+An app is a tree of commands. Each command declares its flags as a struct, and its handler receives that struct, so a misspelled flag or a wrong type does not compile.
+
+```rust
+use std::process::ExitCode;
+
+use kiban_cli::{App, Command, Flag, Invocation, choices, flags};
+
+choices! {
+    enum Format {
+        Text = "text",
+        Json = "json",
+    }
+}
+
+flags! {
+    struct Global {
+        verbose: bool = Flag::switch().short('v').help("log more"),
+    }
+}
+
+flags! {
+    struct Migrate {
+        steps: u32 = Flag::new(1).short('s').help("how many to apply"),
+        format: Format = Flag::new(Format::Text).choices(Format::CHOICES).help("output format"),
+    }
+}
+
+fn main() -> ExitCode {
+    let migrate = Command::new("migrate")
+        .summary("Apply migrations")
+        .run(|inv: &mut Invocation<Global>, flags: Migrate| {
+            let verbose = inv.global.verbose;
+            writeln!(inv.stdout, "{} {} {verbose}", flags.steps, flags.format)?;
+            Ok(())
+        });
+    App::new(Command::new("myapp").command(migrate))
+        .version("1.0.0")
+        .main()
+}
+```
+
+| Need | Use |
+| ---- | --- |
+| A flag with a default | `Flag::new(value)` |
+| A flag that must be given | `Flag::required()` |
+| A flag that may be left out | `Flag::optional()` on an `Option<T>` field |
+| An on/off flag | `Flag::switch()` |
+| Short form, help, suggested values | `.short('s')`, `.help("...")`, `.complete(...)` |
+| Fixed choices | a `choices!` enum with `.choices(Format::CHOICES)` |
+| Positional arguments | `.args("<file>...", 1..)` and `inv.args`; by default none are allowed |
+| Exit statuses | 0, 1 for an error, 2 for `Error::usage(...)` and bad command lines, or `Error::exit(3)` |
+
+- Any type with `FromStr` can be a flag, for example `ByteSize`. A flag with a default also needs `Display`, which `PathBuf` does not have.
+- The flag name is the field name with `_` written as `-`.
+- Global flags are one struct for the whole app, the type parameter of `App`. Use `()` for none.
+- Flags are written `--name value` or `--name=value`, with one dash or two. `--` ends the flags. A command's own flags come after its name. Short flags can be grouped, so `-vs3` is `-v -s 3`.
+- The first Ctrl+C makes `inv.cancelled()` true, and the second ends the program. A long-running command has to check it.
+- Every command has `--help`. An app with subcommands also has `help` and `completion <bash|zsh|fish|powershell>`.
+- `inv.call` and `inv.output` run another command line of the same app. `App::run_with` takes your own input and output streams.
+- The app logs to a `cli` channel of `app.logger()`: each command that runs (debug), usage errors (warning), exit statuses (info) and failures (error). Nothing is printed unless a listener is attached, for example `app.logger().listen(color_listener(io::stderr(), Verbosity::Brief), &[])`. Command output still goes to `inv.stdout`, not the logger.
+
 ## Development
 
 ```bash
@@ -41,11 +105,12 @@ cargo test --workspace --all-features
 cargo bench --workspace
 cargo run -p kiban-types --example demo --features serde
 cargo run -p kiban-logging --example demo
+cargo run -p kiban-cli --example demo
 ```
 
 Add `-- abort` to the logging demo to see the `Abort` policy end the process.
 
-Fuzzing needs a nightly toolchain and `cargo install cargo-fuzz`. On Windows, if a target does not start, add the Visual Studio folder that holds `clang_rt.asan_dynamic-x86_64.dll` to `PATH`. `kiban-types` has the targets `parse`, `format` and `cbit_vector`, and `kiban-logging` has `markup`, `output` and `logger`:
+Fuzzing needs a nightly toolchain and `cargo install cargo-fuzz`. On Windows, if a target does not start, add the Visual Studio folder that holds `clang_rt.asan_dynamic-x86_64.dll` to `PATH`. `kiban-types` has the targets `parse`, `format` and `cbit_vector`, `kiban-logging` has `markup`, `output` and `logger`, and `kiban-cli` has `parse` and `completion`:
 
 ```bash
 cd crates/types
@@ -56,6 +121,9 @@ cd ../logging
 cargo +nightly fuzz run markup -- -dict=fuzz/markup.dict
 cargo +nightly fuzz run output -- -dict=fuzz/markup.dict
 cargo +nightly fuzz run logger
+cd ../cli
+cargo +nightly fuzz run parse -- -dict=fuzz/words.dict
+cargo +nightly fuzz run completion -- -dict=fuzz/words.dict
 ```
 
 ## License
