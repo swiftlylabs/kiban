@@ -1,0 +1,35 @@
+[package]
+name = "kiban-logging-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+kiban-logging = { path = ".." }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "markup"
+path = "fuzz_targets/markup.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+
+[[bin]]
+name = "output"
+path = "fuzz_targets/output.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "logger"
+path = "fuzz_targets/logger.rs"
+test = false
+doc = false
+bench = false

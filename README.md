@@ -5,6 +5,7 @@ The SwiftlyLabs application libraries for Rust.
 | Crate | Purpose |
 | ----- | ------- |
 | [`kiban-types`](crates/types) | Data types. |
+| [`kiban-logging`](crates/logging) | Logging with colored markup and background listeners. |
 
 ## ByteSize
 
@@ -29,20 +30,32 @@ assert_eq!(format!("{size:#.2}"), "1.61GB");
 
 A fixed number of bits, like Source's `CBitVec`. Use `set`, `clear` and `get` for one bit, and `and`, `or`, `xor` and `not` to combine whole vectors in place. Both vectors must have the same length.
 
+## Logging
+
+A `Logger` sends messages from named channels to listeners on a background thread, so a slow listener does not hold up the caller. `Channel::info` and the other level methods take markup such as `[red]error[/]`. `Channel::log_fmt` prints its arguments as plain text, so use `escape` on any text that contains brackets before putting it into markup. `plain_listener` and `color_listener` write lines to any writer, and `Logger::flush` waits for the messages logged before the call and for what listeners log while handling them, but not for longer chains. What a listener logs keeps its order.
+
 ## Development
 
 ```bash
 cargo test --workspace --all-features
-cargo bench -p kiban-types
+cargo bench --workspace
+cargo run -p kiban-types --example demo --features serde
+cargo run -p kiban-logging --example demo
 ```
 
-Fuzzing needs a nightly toolchain and `cargo install cargo-fuzz`. On Windows, if a target does not start, add the Visual Studio folder that holds `clang_rt.asan_dynamic-x86_64.dll` to `PATH`. The targets are `parse`, `format` and `cbit_vector`:
+Add `-- abort` to the logging demo to see the `Abort` policy end the process.
+
+Fuzzing needs a nightly toolchain and `cargo install cargo-fuzz`. On Windows, if a target does not start, add the Visual Studio folder that holds `clang_rt.asan_dynamic-x86_64.dll` to `PATH`. `kiban-types` has the targets `parse`, `format` and `cbit_vector`, and `kiban-logging` has `markup`, `output` and `logger`:
 
 ```bash
 cd crates/types
 cargo +nightly fuzz run parse -- -dict=fuzz/units.dict
 cargo +nightly fuzz run format
 cargo +nightly fuzz run cbit_vector
+cd ../logging
+cargo +nightly fuzz run markup -- -dict=fuzz/markup.dict
+cargo +nightly fuzz run output -- -dict=fuzz/markup.dict
+cargo +nightly fuzz run logger
 ```
 
 ## License

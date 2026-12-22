@@ -22,3 +22,11 @@ bench = false
 [[bench]]
 name = "byte_size"
 harness = false
+
+[[bench]]
+name = "cbit_vector"
+harness = false
+
+[[example]]
+name = "demo"
+required-features = ["serde"]

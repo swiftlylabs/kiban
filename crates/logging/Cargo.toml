@@ -1,0 +1,20 @@
+[package]
+name = "kiban-logging"
+description = "Logging for Kiban applications"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+criterion = "0.8.2"
+
+[lib]
+bench = false
+
+[[bench]]
+name = "logging"
+harness = false
