@@ -1,0 +1,47 @@
+[package]
+name = "kiban-server"
+description = "HTTP servers for Kiban applications"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "matched-path", "multipart", "tokio"] }
+base64 = "0.23"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+getrandom = "0.4"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "http2", "server", "client"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["aws-lc-rs", "http1", "webpki-tokio", "tls12"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "http2", "server-auto", "server-graceful", "service", "tokio"] }
+jsonschema = { version = "0.67", default-features = false }
+kiban-logging = { path = "../logging" }
+mime_guess = "2"
+percent-encoding = "2"
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_path_to_error = "0.1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["catch-panic", "compression-gzip", "cors", "fs"] }
+
+[dev-dependencies]
+criterion = "0.8.2"
+rcgen = "0.14"
+hyper = { version = "1", features = ["client", "http2"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+futures-util = "0.3"
+serde_json = "1"
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tokio = { version = "1", features = ["test-util"] }
+
+[lib]
+bench = false
+
+[[bench]]
+name = "server"
+harness = false

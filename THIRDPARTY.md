@@ -30,3 +30,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Minato docs page
+
+`crates/server/docs-ui` and its build in `crates/server/docsui` come from the docs page of [minato](https://github.com/swiftlylabs/minato) (commit 56f4175), with the footer renamed to kiban. That repository has no license file. The bundle contains React and other open source front-end libraries, listed in its `docs-ui/package.json`.
